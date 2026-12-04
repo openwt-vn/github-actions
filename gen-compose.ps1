@@ -85,6 +85,14 @@ for ($i = 1; $i -le $count; $i++) {
     [void]$yaml.AppendLine('      - /var/run/docker.sock:/var/run/docker.sock')
     [void]$yaml.AppendLine("      - ./runner-data/${i}:/runner/data")
     [void]$yaml.AppendLine("      - ./work/${i}:/tmp/runner")
+    [void]$yaml.AppendLine('    networks:')
+    [void]$yaml.AppendLine("      - $service")
+}
+
+# One network per runner, so a runner cannot reach another by container name.
+[void]$yaml.AppendLine('networks:')
+foreach ($name in $names) {
+    [void]$yaml.AppendLine("  ${name}:")
 }
 
 $utf8 = New-Object System.Text.UTF8Encoding $false
