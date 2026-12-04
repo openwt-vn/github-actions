@@ -69,6 +69,8 @@ ORG_NAME=your-org
 
 `RUNNER_COUNT` is how many containers to generate. They share the organization and the token. Each container gets its own name (`runner-1`, `runner-2`, ...) and its own `runner-data` and `work` directories. `docker-compose.yml` is generated and is not committed.
 
+`gen-compose.sh` mounts each `work` directory at the same path in the container as on the host. A job that runs `docker` or `docker compose` talks to the host's Docker engine through the socket, so a bind mount must name a path the host has. Keep job files that a bind mount uses under `$RUNNER_TEMP` or the workspace, not under `/tmp`: the container's `/tmp` is not on the host.
+
 ## Generate and start
 
 Windows, from the project directory:
