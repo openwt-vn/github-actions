@@ -83,6 +83,16 @@ if [ "$scope" = repo ] && [ -z "$repo_url" ]; then
     echo 'Warning: RUNNER_SCOPE=repo but REPO_URL is empty. Fill REPO_URL before starting the containers.' >&2
 fi
 
+# A job that calls docker hands bind-mount paths to the host engine, so the work
+# directory must have the same path in the container as on the host. A path the
+# YAML or the volume syntax cannot carry is refused.
+case "$root" in
+    *:*|*\"*|*\\*)
+        printf '%s\n' "The directory $root may not contain a colon, a double quote or a backslash" >&2
+        exit 1
+        ;;
+esac
+
 tmp=$(mktemp)
 # shellcheck disable=SC2064
 trap "rm -f '$tmp'" EXIT
@@ -101,6 +111,7 @@ while [ "$i" -le "$count" ]; do
     fi
 
     mkdir -p "$root/runner-data/$i" "$root/work/$i"
+    work="$root/work/$i"
 
     cat >> "$tmp" <<EOF
   ${service}:
@@ -111,14 +122,14 @@ while [ "$i" -le "$count" ]; do
       - .env
     environment:
       RUNNER_NAME: ${runner_name}
-      RUNNER_WORKDIR: /tmp/runner/work
+      RUNNER_WORKDIR: "${work}/work"
       CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
       DISABLE_AUTOMATIC_DEREGISTRATION: "true"
       UNSET_CONFIG_VARS: "true"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./runner-data/${i}:/runner/data
-      - ./work/${i}:/tmp/runner
+      - "${work}:${work}"
 EOF
     i=$((i + 1))
 done
